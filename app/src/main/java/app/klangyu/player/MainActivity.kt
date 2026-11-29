@@ -9,12 +9,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import app.klangyu.core.designsystem.theme.KlangyuTheme
 import app.klangyu.player.ui.HomeScreen
+import app.klangyu.player.ui.PlayerHost
 import dagger.hilt.android.AndroidEntryPoint
 
-/**
- * Single-activity host (SPEC 4).
- * M0: shows empty-state Home. Navigation and feature modules arrive in later milestones.
- */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,7 +20,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             KlangyuTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    HomeScreen()
+                    PlayerHost {
+                        HomeScreen()
+                    }
                 }
             }
         }
