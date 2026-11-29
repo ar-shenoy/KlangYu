@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand palette (SPEC 1.6) -->
+    <color name="tinte">#14161C</color>          <!-- 墨 ink -->
+    <color name="papier">#F4F1EA</color>
+    <color name="zinnober">#D8342C</color>        <!-- 朱 vermilion -->
+    <color name="messing">#C9A24B</color>         <!-- 銅 brass -->
+    <color name="nebelblau">#3C5A78</color>
+
+    <color name="ic_launcher_background">@color/tinte</color>
+</resources>

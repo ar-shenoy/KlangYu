@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Klangyu</string>
+    <string name="home_empty_title">Your music, smarter</string>
+    <string name="home_empty_body">Add tracks from your library or an SD card folder. Everything stays on this phone.</string>
+    <string name="home_empty_add">Add music</string>
+    <string name="home_empty_folder">Add a folder</string>
+</resources>
