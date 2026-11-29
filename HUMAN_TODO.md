@@ -5,7 +5,7 @@ Items that require a human owner. AI builder continues with other work; does not
 | # | Item | Owner | Due | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Finish name clearance for Klangyu (Play Store, GitHub handle, domains, similar-sounding Klang marks). Taiwan IPO / USPTO / EUIPO already clear. Confirm `app.klangyu.player`. | Owner | Day 1 / M0 | Open |
-| 2 | Choose repository licence (recommended GPL-3.0-or-later). Create GitHub owner account/organisation and the public `klangyu` repository. | Owner | Day 1 / M0 | Open |
+| 2 | Choose repository licence (recommended GPL-3.0-or-later). Create GitHub owner account/organisation and the public `klangyu` repository. | Owner | Day 1 / M0 | **Partial** — repo created at https://github.com/ar-shenoy/KlangYu (licence still pending) |
 | 3 | Generate the release keystore and back it up in two places. | Owner | Day 1 / M0 | Open |
 | 4 | Host privacy policy at a public URL (GitHub Pages OK). Create support email address. | Owner | Before GitHub release | Open |
 | 5 | Native-speaker review of German and Traditional Chinese (zh-TW) strings, taglines, and Chinese display name 音域. | Owner + reviewers | Before GitHub release | Open |
