@@ -14,8 +14,8 @@ android {
         applicationId = providers.gradleProperty("applicationId").get()
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1_000_000 // major*1e6 + minor*1e4 + patch*100 + build
-        versionName = "0.1.0-m0"
+        versionCode = 1_000_000
+        versionName = "0.1.0-m1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -38,16 +38,13 @@ android {
         }
     }
 
-    // Two flavours as per SPEC 12.0 (github / play). For M0 both are identical.
     flavorDimensions += "distribution"
     productFlavors {
         create("github") {
             dimension = "distribution"
-            // No Play Billing; models via HTTPS later
         }
         create("play") {
             dimension = "distribution"
-            // Play Billing + Asset Delivery later
         }
     }
 
@@ -74,7 +71,8 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:model"))
     implementation(project(":audio:engine"))
-    // Other feature modules will be added as they gain real UI in later milestones
+    implementation(project(":feature:player"))
+    implementation(project(":core:datastore"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
