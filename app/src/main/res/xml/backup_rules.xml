@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auto Backup rules (PRV-06).
+  Include: playlists, favourites, play history, settings.
+  Exclude: caches, lyrics cache, stems, models.
+  Refined when Room / DataStore are fully wired.
+-->
+<full-backup-content>
+    <include domain="database" path="klangyu.db" />
+    <include domain="sharedpref" path="." />
+    <exclude domain="file" path="cache/" />
+    <exclude domain="file" path="stems/" />
+    <exclude domain="file" path="models/" />
+</full-backup-content>
