@@ -72,6 +72,8 @@ android {
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:common"))
+    implementation(project(":core:model"))
+    implementation(project(":audio:engine"))
     // Other feature modules will be added as they gain real UI in later milestones
 
     implementation(libs.androidx.core.ktx)
