@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Permissions (SPEC 10.1) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- READ_MEDIA_AUDIO / READ_EXTERNAL_STORAGE requested at runtime in onboarding -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <application
         android:name=".KlangyuApplication"
@@ -30,7 +30,6 @@
             </intent-filter>
         </activity>
 
-        <!-- PB-05: MediaLibraryService with mediaPlayback type -->
         <service
             android:name="app.klangyu.audio.engine.KlangyuPlayerService"
             android:exported="true"
