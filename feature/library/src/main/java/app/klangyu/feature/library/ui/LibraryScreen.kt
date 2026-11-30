@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import app.klangyu.core.designsystem.components.AlbumArt
 import app.klangyu.core.model.Track
 import app.klangyu.feature.library.LibraryViewModel
 
@@ -68,9 +69,7 @@ fun LibraryScreen(viewModel: LibraryViewModel = hiltViewModel()) {
                 TrackList(searchResults, { viewModel.playTrack(it, searchResults) }, viewModel::toggleFavourite)
             } else {
                 TabRow(selectedTabIndex = selectedTab) {
-                    tabs.forEachIndexed { i, title ->
-                        Tab(selected = selectedTab == i, onClick = { selectedTab = i }, text = { Text(title) })
-                    }
+                    tabs.forEachIndexed { i, title -> Tab(selected = selectedTab == i, onClick = { selectedTab = i }, text = { Text(title) }) }
                 }
                 when (selectedTab) {
                     0 -> if (tracks.isEmpty() && !isScanning) EmptyLibrary { viewModel.scanLibrary() }
@@ -92,11 +91,11 @@ private fun TrackList(tracks: List<Track>, onPlay: (Track) -> Unit, onToggleFav:
     LazyColumn(contentPadding = PaddingValues(vertical = 8.dp), modifier = Modifier.fillMaxSize()) {
         items(tracks, key = { it.id }) { track ->
             Row(
-                Modifier.fillMaxWidth().clickable { onPlay(track) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().clickable { onPlay(track) }.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.primary)
+                AlbumArt(artUri = track.albumArtUri, title = track.title, size = 48.dp, cornerRadius = 4.dp)
                 Column(Modifier.weight(1f)) {
                     Text(track.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(track.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -117,9 +116,12 @@ private fun TrackList(tracks: List<Track>, onPlay: (Track) -> Unit, onToggleFav:
 private fun AlbumList(albums: List<app.klangyu.core.database.entity.AlbumEntity>) {
     LazyColumn(contentPadding = PaddingValues(16.dp)) {
         items(albums, key = { it.id }) { album ->
-            Column(Modifier.padding(vertical = 8.dp)) {
-                Text(album.title, style = MaterialTheme.typography.bodyLarge)
-                Text("${album.albumArtist ?: "Unknown"} · ${album.trackCount} tracks", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AlbumArt(artUri = album.artUri, title = album.title, size = 56.dp, cornerRadius = 6.dp)
+                Column {
+                    Text(album.title, style = MaterialTheme.typography.bodyLarge)
+                    Text("${album.albumArtist ?: "Unknown"} · ${album.trackCount} tracks", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }

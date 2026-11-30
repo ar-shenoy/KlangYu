@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.klangyu.core.designsystem.components.AlbumArt
 import app.klangyu.core.model.Track
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,12 +37,13 @@ fun HomeScreen(
                 Spacer(Modifier.height(8.dp))
                 if (continueTrack != null) {
                     Card(Modifier.fillMaxWidth().clickable { onPlayTrack(continueTrack) }) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.primary)
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AlbumArt(artUri = continueTrack.albumArtUri, title = continueTrack.title, size = 56.dp, cornerRadius = 6.dp)
                             Column(Modifier.weight(1f)) {
                                 Text(continueTrack.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(continueTrack.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            Icon(Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 } else {
@@ -59,7 +61,9 @@ fun HomeScreen(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(recentTracks.take(12), key = { it.id }) { track ->
                             Card(Modifier.width(140.dp).clickable { onPlayTrack(track) }) {
-                                Column(Modifier.padding(12.dp)) {
+                                Column(Modifier.padding(8.dp)) {
+                                    AlbumArt(artUri = track.albumArtUri, title = track.title, size = 124.dp, cornerRadius = 8.dp)
+                                    Spacer(Modifier.height(8.dp))
                                     Text(track.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(track.artist, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
