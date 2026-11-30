@@ -36,9 +36,19 @@ class LibraryRepository @Inject constructor(
     suspend fun trackCount() = trackDao.count()
 }
 
-private fun TrackEntity.toDomain() = Track(
-    id = id, uri = uri, title = title,
-    artist = albumArtist ?: "Unknown Artist", album = "",
-    durationMs = durationMs, albumArtUri = null, trackNo = trackNo, discNo = discNo,
-    year = year, genre = genre, path = path, isFavourite = isFavourite, playCount = playCount,
-)
+private fun TrackEntity.toDomain(): Track {
+    val art = albumId?.let {
+        android.content.ContentUris.withAppendedId(
+            android.provider.MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, it,
+        ).toString()
+    }
+    return Track(
+        id = id, uri = uri, title = title,
+        artist = albumArtist ?: "Unknown Artist",
+        album = albumArtist ?: "",
+        durationMs = durationMs,
+        albumArtUri = art,
+        trackNo = trackNo, discNo = discNo, year = year, genre = genre, path = path,
+        isFavourite = isFavourite, playCount = playCount,
+    )
+}

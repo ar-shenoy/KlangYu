@@ -32,6 +32,7 @@ fun PlayerHost(content: @Composable () -> Unit, viewModel: PlayerViewModel = hil
             MiniPlayer(
                 title = track?.title.orEmpty(),
                 artist = track?.artist.orEmpty(),
+                artUri = track?.albumArtUri,
                 isPlaying = isPlaying,
                 progress = progress,
                 onPlayPause = viewModel::playPause,
@@ -41,11 +42,12 @@ fun PlayerHost(content: @Composable () -> Unit, viewModel: PlayerViewModel = hil
             )
         }
         if (showNowPlaying) {
-            ModalBottomSheet(onDismissRequest = { showNowPlaying = false }, sheetState = sheetState) {
+            ModalBottomSheet(onDismissRequest = { showNowPlaying = false }, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surface) {
                 NowPlayingScreen(
                     title = track?.title.orEmpty(),
                     artist = track?.artist.orEmpty(),
                     album = track?.album.orEmpty(),
+                    artUri = track?.albumArtUri,
                     positionMs = positionMs,
                     durationMs = duration,
                     isPlaying = isPlaying,

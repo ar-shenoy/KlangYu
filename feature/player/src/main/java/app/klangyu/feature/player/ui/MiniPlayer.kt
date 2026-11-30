@@ -1,9 +1,12 @@
 package app.klangyu.feature.player.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -12,14 +15,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.klangyu.core.designsystem.components.AlbumArt
 
 @Composable
 fun MiniPlayer(
     title: String,
     artist: String,
+    artUri: String? = null,
     isPlaying: Boolean,
     progress: Float = 0f,
     onPlayPause: () -> Unit,
@@ -37,12 +41,12 @@ fun MiniPlayer(
         )
         Row(
             Modifier.fillMaxWidth().height(64.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(onClick = onExpand).padding(horizontal = 12.dp),
+                .clickable(onClick = onExpand).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                Text(title.take(1), style = MaterialTheme.typography.titleMedium)
+            AnimatedContent(targetState = artUri to title, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "miniArt") { (uri, t) ->
+                AlbumArt(artUri = uri, title = t, size = 48.dp, cornerRadius = 4.dp)
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
