@@ -18,6 +18,8 @@ fun PlayerHost(content: @Composable () -> Unit, viewModel: PlayerViewModel = hil
     val isPlaying by viewModel.isPlaying.collectAsState()
     val positionMs by viewModel.positionMs.collectAsState()
     val queue by viewModel.queue.collectAsState()
+    val transition by viewModel.lastTransition.collectAsState()
+    val queueTracks by viewModel.queueTracks.collectAsState()
     var showNowPlaying by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -49,26 +51,26 @@ fun PlayerHost(content: @Composable () -> Unit, viewModel: PlayerViewModel = hil
                     isPlaying = isPlaying,
                     shuffle = queue?.shuffle ?: false,
                     repeatMode = queue?.repeatMode ?: RepeatMode.OFF,
-                    automixLabel = if ((queue?.trackIds?.size ?: 0) > 1) "Automix · Subtle" else "",
+                    automixLabel = transition.ifBlank { if ((queue?.trackIds?.size ?: 0) > 1) "Automix ready" else "" },
                     onPlayPause = viewModel::playPause,
                     onNext = viewModel::next,
                     onPrevious = viewModel::previous,
                     onSeek = viewModel::seek,
                     onToggleShuffle = viewModel::toggleShuffle,
                     onCycleRepeat = viewModel::cycleRepeat,
-                    onOpenQueue = { showQueue = true },
+                    onOpenQueue = { showNowPlaying = false; showQueue = true },
                 )
             }
         }
         if (showQueue) {
             ModalBottomSheet(onDismissRequest = { showQueue = false }) {
                 QueueScreen(
-                    tracks = emptyList(),
+                    tracks = queueTracks,
                     currentIndex = queue?.currentIndex ?: 0,
-                    onPlayAt = {},
-                    onRemoveAt = {},
-                    onClear = {},
-                    onSaveAsPlaylist = {},
+                    onPlayAt = viewModel::playQueueIndex,
+                    onRemoveAt = viewModel::removeFromQueue,
+                    onClear = { viewModel.clearQueue(); showQueue = false },
+                    onSaveAsPlaylist = viewModel::saveQueueAsPlaylist,
                     onClose = { showQueue = false },
                 )
             }

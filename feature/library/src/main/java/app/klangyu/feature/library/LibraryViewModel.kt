@@ -24,20 +24,24 @@ class LibraryViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val smartBuilder = SmartQueueBuilder()
-
     val tracks = repository.tracks.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val albums = repository.albums.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val artists = repository.artists.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
     private val _isScanning = MutableStateFlow(false)
     val isScanning = _isScanning.asStateFlow()
     private val _scanResult = MutableStateFlow<MediaStoreScanner.ScanResult?>(null)
     val scanResult = _scanResult.asStateFlow()
     private val _searchResults = MutableStateFlow<List<Track>>(emptyList())
     val searchResults = _searchResults.asStateFlow()
+    val analysisProgress = analysisPipeline.progress.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalysisPipeline.AnalysisProgress(0, 0, false))
+    val genres: StateFlow<List<String>> = tracks.map { list ->
+        list.mapNotNull { it.genre?.takeIf { g -> g.isNotBlank() } }.distinct().sorted()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val analysisProgress = analysisPipeline.progress
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalysisPipeline.AnalysisProgress(0, 0, false))
+    init {
+        viewModelScope.launch { tracks.collect { if (it.isNotEmpty()) playerController.setLibrary(it) } }
+        viewModelScope.launch { analysisDao.observeAll().collect { playerController.setAnalysis(it) } }
+    }
 
     fun scanLibrary() {
         viewModelScope.launch {
@@ -46,15 +50,19 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    fun runAnalysis() { viewModelScope.launch { analysisPipeline.analyseLibrary() } }
+    fun runAnalysis() {
+        viewModelScope.launch {
+            analysisPipeline.analyseLibrary()
+            playerController.setAnalysis(analysisDao.getAll())
+        }
+    }
 
     fun search(query: String) { viewModelScope.launch { _searchResults.value = repository.search(query) } }
 
     fun playTrack(track: Track, allTracks: List<Track> = tracks.value) {
         val ids = allTracks.map { it.id }
-        val index = ids.indexOf(track.id).coerceAtLeast(0)
         playerController.setLibrary(allTracks)
-        playerController.setQueue(ids, startIndex = index)
+        playerController.setQueue(ids, startIndex = ids.indexOf(track.id).coerceAtLeast(0))
         playerController.play()
         viewModelScope.launch { repository.recordPlay(track.id) }
     }
@@ -63,6 +71,7 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             val library = tracks.value
             val results = analysisDao.getAll().associateBy { it.trackId }
+            playerController.setAnalysis(results.values.toList())
             val queue = smartBuilder.build(seed, results[seed.id], library.map { it to results[it.id] }, mode, 30)
             playerController.setLibrary(queue)
             playerController.setQueue(queue.map { it.id }, 0)
@@ -70,7 +79,6 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    fun toggleFavourite(track: Track) {
-        viewModelScope.launch { repository.setFavourite(track.id, !track.isFavourite) }
-    }
+    fun tracksForGenre(genre: String) = tracks.value.filter { it.genre.equals(genre, ignoreCase = true) }
+    fun toggleFavourite(track: Track) { viewModelScope.launch { repository.setFavourite(track.id, !track.isFavourite) } }
 }

@@ -1,27 +1,23 @@
 # Klangyu status
 
-**Version:** 0.5.0+ (main)  
+**Version:** 0.6.0  
 **Repo:** https://github.com/ar-shenoy/KlangYu
 
-## Shipped
+## 0.6.0 highlights
 
-- M0 Foundations — modules, Hilt, theme, flavours
-- M1 Player core — two-deck ExoPlayer, MediaLibraryService, mini-player, Now Playing, crossfade, sleep timer, queue persist
-- M2 Library — MediaStore scan, Room, browse, search, favourites, play-from-library
-- M3 Core smart — analysis pipeline, Smart Queue, Automix styles, EQ/vocal/loudness classes
-- M4 surfaces — Home, Onboarding, Settings (persisted), Queue UI, Playlists repo, Pro unlock, widget, Auto root
+- AutomixController plans every skipToNext (BPM/key/energy/outro→intro)
+- Gapless-by-album hard cuts
+- Queue UI resolves real Track list; remove / clear / save as playlist
+- Playlist create UI
+- Genres tab in Library
+- Analysis results continuously fed into player for Automix scoring
+- Queue persisted every 5s while playing + on pause
+- Transition reason shown on Now Playing chip
 
-## Recent
+## Still needs device / NDK / Play
 
-- AutomixController (BPM/key/energy/outro→intro planning)
-- Immersive Now Playing + mini-player progress
-- PlaybackSettings DataStore wired Settings → engine
-
-## Still open (device / NDK / Play Console)
-
-- Native STFT analysis + accuracy gate
-- Media3 AudioProcessor registration for EQ/vocal/loudness
+- Native STFT analysis
+- Media3 AudioProcessor chain for EQ/vocal/loudness
+- Coil + palette art
 - Play BillingClient
-- Coil album art + palette
 - Wear / Cast / full Auto tree
-- 8-hour soak

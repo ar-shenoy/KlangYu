@@ -6,11 +6,13 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import app.klangyu.audio.engine.automix.AutomixController
 import app.klangyu.audio.engine.crossfade.CrossfadeController
 import app.klangyu.audio.engine.dsp.Equaliser
 import app.klangyu.audio.engine.dsp.VocalReducer
 import app.klangyu.audio.engine.processor.LoudnessProcessor
 import app.klangyu.audio.engine.queue.ShuffleBag
+import app.klangyu.core.database.entity.AnalysisResultEntity
 import app.klangyu.core.model.QueueState
 import app.klangyu.core.model.RepeatMode
 import app.klangyu.core.model.Track
@@ -23,8 +25,8 @@ class PlayerController(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val audioAttributes = AudioAttributes.Builder()
         .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
-    private val deckA: ExoPlayer = createDeck()
-    private val deckB: ExoPlayer = createDeck()
+    private val deckA = createDeck()
+    private val deckB = createDeck()
     private var activeDeck: ExoPlayer = deckA
     private var inactiveDeck: ExoPlayer = deckB
 
@@ -36,19 +38,30 @@ class PlayerController(private val context: Context) {
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
     private val _positionMs = MutableStateFlow(0L)
     val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
+    private val _lastTransition = MutableStateFlow("")
+    val lastTransition: StateFlow<String> = _lastTransition.asStateFlow()
 
     private var tracksById: Map<Long, Track> = emptyMap()
+    private var analysisById: Map<Long, AnalysisResultEntity> = emptyMap()
     private val shuffleBag = ShuffleBag()
     private var positionJob: Job? = null
+    private var persistJob: Job? = null
 
     val equaliser = Equaliser()
     val vocalReducer = VocalReducer()
     val loudnessProcessor = LoudnessProcessor()
     val crossfadeController = CrossfadeController(scope)
+    val automixController = AutomixController(scope, crossfadeController)
+    var onQueuePersist: (suspend (QueueState) -> Unit)? = null
 
     var automixStyle: AutomixStyle = AutomixStyle.SUBTLE
-        set(value) { field = value; crossfadeController.durationSeconds = value.crossfadeSeconds() }
+        set(value) {
+            field = value
+            automixController.style = value
+            crossfadeController.durationSeconds = value.crossfadeSeconds()
+        }
     var gaplessAlbums: Boolean = true
+    var automixEnabled: Boolean = true
 
     private fun createDeck() = ExoPlayer.Builder(context)
         .setAudioAttributes(audioAttributes, true)
@@ -56,6 +69,8 @@ class PlayerController(private val context: Context) {
         .setWakeMode(C.WAKE_MODE_LOCAL).build()
 
     fun setLibrary(tracks: List<Track>) { tracksById = tracks.associateBy { it.id } }
+    fun setAnalysis(results: List<AnalysisResultEntity>) { analysisById = results.associateBy { it.trackId } }
+    fun resolveQueueTracks(): List<Track> = _queue.value.trackIds.mapNotNull { tracksById[it] }
 
     fun setQueue(trackIds: List<Long>, startIndex: Int = 0, startPositionMs: Long = 0L) {
         val safeIndex = startIndex.coerceIn(0, (trackIds.size - 1).coerceAtLeast(0))
@@ -71,9 +86,9 @@ class PlayerController(private val context: Context) {
         loadCurrentIntoActiveDeck(state.positionMs)
     }
 
-    fun play() { activeDeck.play(); _isPlaying.value = true; startPositionTicker() }
-    fun pause() { activeDeck.pause(); _isPlaying.value = false; stopPositionTicker(); persistQueue() }
-    fun togglePlayPause() { if (activeDeck.isPlaying) pause() else play() }
+    fun play() { activeDeck.play(); _isPlaying.value = true; startPositionTicker(); startPersistTicker() }
+    fun pause() { activeDeck.pause(); _isPlaying.value = false; stopPositionTicker(); stopPersistTicker(); persistQueue(); flushPersist() }
+    fun togglePlayPause() = if (activeDeck.isPlaying) pause() else play()
     fun seekTo(positionMs: Long) { activeDeck.seekTo(positionMs.coerceAtLeast(0L)); _positionMs.value = positionMs; persistQueue() }
 
     fun skipToNext() {
@@ -87,19 +102,33 @@ class PlayerController(private val context: Context) {
             else -> return
         }
         val fromTrack = _currentTrack.value
+        val toId = q.trackIds.getOrNull(nextIndex) ?: return
+        val toTrack = tracksById[toId] ?: return
+        val fromAnalysis = fromTrack?.let { analysisById[it.id] }
+        val toAnalysis = analysisById[toId]
         _queue.value = q.copy(currentIndex = nextIndex, positionMs = 0L)
-        val toTrack = tracksById[q.trackIds.getOrNull(nextIndex)]
-        val sameAlbum = gaplessAlbums && fromTrack != null && toTrack != null && fromTrack.album.isNotBlank() && fromTrack.album == toTrack.album
-        if (sameAlbum || crossfadeController.durationSeconds <= 0) {
+
+        val sameAlbum = gaplessAlbums && fromTrack != null && fromTrack.album.isNotBlank() && fromTrack.album == toTrack.album
+        if (!automixEnabled || sameAlbum || fromTrack == null) {
+            crossfadeController.durationSeconds = 0
             loadCurrentIntoActiveDeck(0L)
             if (_isPlaying.value) activeDeck.play()
-        } else if (toTrack != null) {
-            inactiveDeck.setMediaItem(mediaItemFor(toTrack), 0L)
-            inactiveDeck.prepare()
-            crossfadeController.crossfade(activeDeck, inactiveDeck) {
-                val tmp = activeDeck; activeDeck = inactiveDeck; inactiveDeck = tmp
-                _currentTrack.value = toTrack; _positionMs.value = 0L; persistQueue()
-            }
+            _lastTransition.value = if (sameAlbum) "Gapless album" else "Cut"
+            return
+        }
+
+        val plan = automixController.plan(fromTrack, toTrack, fromAnalysis, toAnalysis)
+        crossfadeController.durationSeconds = plan.crossfadeSeconds
+        _lastTransition.value = plan.reason
+        inactiveDeck.volume = 0f
+        inactiveDeck.setMediaItem(mediaItemFor(toTrack), plan.startIncomingAtMs)
+        inactiveDeck.prepare()
+        crossfadeController.crossfade(activeDeck, inactiveDeck) {
+            val tmp = activeDeck; activeDeck = inactiveDeck; inactiveDeck = tmp
+            activeDeck.volume = 1f
+            _currentTrack.value = toTrack
+            _positionMs.value = plan.startIncomingAtMs
+            persistQueue()
         }
     }
 
@@ -143,14 +172,16 @@ class PlayerController(private val context: Context) {
             index == q.currentIndex -> index.coerceAtMost(newIds.lastIndex.coerceAtLeast(0))
             else -> q.currentIndex
         }
+        val wasCurrent = index == q.currentIndex
         _queue.value = q.copy(trackIds = newIds, currentIndex = newIndex)
-        if (index == q.currentIndex && newIds.isNotEmpty()) loadCurrentIntoActiveDeck(0L)
-        persistQueue()
+        if (wasCurrent && newIds.isNotEmpty()) loadCurrentIntoActiveDeck(0L)
+        if (newIds.isEmpty()) { pause(); _currentTrack.value = null }
+        persistQueue(); flushPersist()
     }
 
-    fun clearQueue() { pause(); _queue.value = QueueState(); _currentTrack.value = null; shuffleBag.clear() }
+    fun clearQueue() { pause(); _queue.value = QueueState(); _currentTrack.value = null; shuffleBag.clear(); flushPersist() }
     fun getActivePlayer(): ExoPlayer = activeDeck
-    fun release() { stopPositionTicker(); crossfadeController.cancel(); deckA.release(); deckB.release() }
+    fun release() { stopPositionTicker(); stopPersistTicker(); crossfadeController.cancel(); deckA.release(); deckB.release() }
     fun attachListener(l: Player.Listener) { deckA.addListener(l); deckB.addListener(l) }
     fun detachListener(l: Player.Listener) { deckA.removeListener(l); deckB.removeListener(l) }
 
@@ -159,6 +190,7 @@ class PlayerController(private val context: Context) {
         if (q.trackIds.isEmpty()) { _currentTrack.value = null; return }
         val track = tracksById[q.trackIds[q.currentIndex]] ?: return
         _currentTrack.value = track
+        activeDeck.volume = 1f
         activeDeck.setMediaItem(mediaItemFor(track), positionMs)
         activeDeck.prepare()
         _positionMs.value = positionMs
@@ -176,15 +208,23 @@ class PlayerController(private val context: Context) {
         _queue.value = _queue.value.copy(positionMs = activeDeck.currentPosition.coerceAtLeast(0L), savedAt = System.currentTimeMillis())
     }
 
-    private fun startPositionTicker() {
-        positionJob?.cancel()
-        positionJob = scope.launch {
-            while (isActive) { _positionMs.value = activeDeck.currentPosition.coerceAtLeast(0L); delay(500) }
-        }
+    private fun flushPersist() {
+        val state = _queue.value
+        val cb = onQueuePersist ?: return
+        scope.launch(Dispatchers.IO) { cb(state) }
     }
 
+    private fun startPositionTicker() {
+        positionJob?.cancel()
+        positionJob = scope.launch { while (isActive) { _positionMs.value = activeDeck.currentPosition.coerceAtLeast(0L); delay(500) } }
+    }
     private fun stopPositionTicker() {
         positionJob?.cancel(); positionJob = null
         _positionMs.value = activeDeck.currentPosition.coerceAtLeast(0L)
     }
+    private fun startPersistTicker() {
+        persistJob?.cancel()
+        persistJob = scope.launch { while (isActive) { delay(5_000); persistQueue(); flushPersist() } }
+    }
+    private fun stopPersistTicker() { persistJob?.cancel(); persistJob = null }
 }
