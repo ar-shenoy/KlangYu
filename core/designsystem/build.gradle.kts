@@ -19,4 +19,5 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.core.ktx)
     api(libs.coil.compose)
+    api(libs.androidx.palette)
 }

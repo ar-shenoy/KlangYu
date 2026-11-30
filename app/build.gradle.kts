@@ -13,8 +13,8 @@ android {
         applicationId = providers.gradleProperty("applicationId").get()
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 7_000_000
-        versionName = "0.7.0"
+        versionCode = 7_000_100
+        versionName = "0.7.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
