@@ -22,26 +22,25 @@ fun LibraryScreen(viewModel: LibraryViewModel = hiltViewModel()) {
     val tracks by viewModel.tracks.collectAsState()
     val albums by viewModel.albums.collectAsState()
     val artists by viewModel.artists.collectAsState()
+    val genres by viewModel.genres.collectAsState()
     val isScanning by viewModel.isScanning.collectAsState()
     val scanResult by viewModel.scanResult.collectAsState()
     val searchResults by viewModel.searchResults.collectAsState()
-
     var selectedTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
     var showSearch by remember { mutableStateOf(false) }
-    val tabs = listOf("Songs", "Albums", "Artists")
+    val tabs = listOf("Songs", "Albums", "Artists", "Genres")
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Library") },
                 actions = {
-                    IconButton(onClick = { showSearch = !showSearch }) {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
-                    }
+                    IconButton(onClick = { showSearch = !showSearch }) { Icon(Icons.Default.Search, "Search") }
+                    IconButton(onClick = { viewModel.runAnalysis() }) { Icon(Icons.Default.AutoAwesome, "Analyse") }
                     IconButton(onClick = { viewModel.scanLibrary() }, enabled = !isScanning) {
                         if (isScanning) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.Refresh, contentDescription = "Scan")
+                        else Icon(Icons.Default.Refresh, "Scan")
                     }
                 },
             )
@@ -78,6 +77,10 @@ fun LibraryScreen(viewModel: LibraryViewModel = hiltViewModel()) {
                          else TrackList(tracks, viewModel::playTrack, viewModel::toggleFavourite)
                     1 -> AlbumList(albums)
                     2 -> ArtistList(artists)
+                    3 -> GenreList(genres) { g ->
+                        val list = viewModel.tracksForGenre(g)
+                        if (list.isNotEmpty()) viewModel.playTrack(list.first(), list)
+                    }
                 }
             }
         }
@@ -130,6 +133,15 @@ private fun ArtistList(artists: List<app.klangyu.core.database.entity.ArtistEnti
                 Text(artist.name, style = MaterialTheme.typography.bodyLarge)
                 Text("${artist.trackCount} tracks", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+@Composable
+private fun GenreList(genres: List<String>, onGenre: (String) -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        items(genres, key = { it }) { genre ->
+            Text(genre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().clickable { onGenre(genre) }.padding(vertical = 12.dp))
         }
     }
 }
