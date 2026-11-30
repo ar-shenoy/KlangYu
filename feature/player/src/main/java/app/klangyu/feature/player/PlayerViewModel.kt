@@ -2,6 +2,7 @@ package app.klangyu.feature.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.klangyu.audio.engine.AutomixStyle
 import app.klangyu.audio.engine.PlayerController
 import app.klangyu.core.model.RepeatMode
 import app.klangyu.core.model.Track
@@ -18,13 +19,10 @@ class PlayerViewModel @Inject constructor(
 
     val currentTrack: StateFlow<Track?> = playerController.currentTrack
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
     val isPlaying: StateFlow<Boolean> = playerController.isPlaying
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-
     val positionMs: StateFlow<Long> = playerController.positionMs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
-
     val queue = playerController.queue
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -32,10 +30,7 @@ class PlayerViewModel @Inject constructor(
     fun next() = playerController.skipToNext()
     fun previous() = playerController.skipToPrevious()
     fun seek(ms: Long) = playerController.seekTo(ms)
-    fun toggleShuffle() {
-        val current = queue.value?.shuffle ?: false
-        playerController.setShuffle(!current)
-    }
+    fun toggleShuffle() = playerController.setShuffle(!(queue.value?.shuffle ?: false))
     fun cycleRepeat() {
         val next = when (queue.value?.repeatMode ?: RepeatMode.OFF) {
             RepeatMode.OFF -> RepeatMode.ALL
@@ -44,4 +39,9 @@ class PlayerViewModel @Inject constructor(
         }
         playerController.setRepeatMode(next)
     }
+    fun setAutomixStyle(style: AutomixStyle) { playerController.automixStyle = style }
+    fun setGaplessAlbums(on: Boolean) { playerController.gaplessAlbums = on }
+    fun setCrossfadeSeconds(sec: Int) { playerController.crossfadeController.durationSeconds = sec }
+    fun removeFromQueue(index: Int) = playerController.removeFromQueue(index)
+    fun clearQueue() = playerController.clearQueue()
 }
